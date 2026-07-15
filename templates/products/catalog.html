@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% load currency %}
+
+{% block title %}Sản phẩm nổi bật{% endblock %}
+
+{% block content %}
+<section class="mb-8 overflow-hidden rounded-3xl bg-gradient-to-r from-brand-600 to-brand-400 p-8 text-white shadow-soft sm:p-10">
+  <p class="mb-3 inline-flex rounded-full bg-white/20 px-3 py-1 text-xs font-semibold uppercase tracking-wider">Best Seller</p>
+  <h1 class="font-display text-3xl font-bold sm:text-4xl">Khám phá sản phẩm POD theo danh mục</h1>
+  <p class="mt-2 max-w-2xl text-sm text-white/90 sm:text-base">Lọc theo nhóm sản phẩm, màu sắc và khoảng giá để tìm thiết kế phù hợp nhanh hơn.</p>
+  <p class="mt-5 text-sm font-semibold">Hiện có {{ product_count }} sản phẩm phù hợp</p>
+</section>
+
+<form
+  method="get"
+  action="{% url 'products:catalog' %}"
+  hx-get="{% url 'products:catalog' %}"
+  hx-target="#catalog-sections"
+  hx-swap="outerHTML"
+  hx-push-url="true"
+  hx-trigger="submit, change from:select, change from:input[type='checkbox'], keyup changed delay:400ms from:input[name='q'], keyup changed delay:400ms from:input[name='min_price'], keyup changed delay:400ms from:input[name='max_price']"
+  class="grid gap-6 lg:grid-cols-[300px_1fr]"
+>
+  <aside class="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-soft">
+    <div>
+      <label class="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500">Tìm kiếm</label>
+      <input
+        type="text"
+        name="q"
+        value="{{ search_query }}"
+        placeholder="Tên sản phẩm..."
+        class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none ring-brand-500 transition focus:ring"
+      />
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 p-4">
+      <div class="mb-3 flex items-center justify-between">
+        <p class="text-sm font-bold uppercase tracking-wide text-slate-800">Nhóm</p>
+      </div>
+      <select name="group" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm">
+        <option value="">Tất cả nhóm</option>
+        {% for section in pod_category_menu %}
+          <option value="{{ section.parent.slug }}" {% if selected_group == section.parent.slug %}selected{% endif %}>{{ section.parent.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="category" class="mt-3 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm">
+        <option value="">Tất cả thể loại</option>
+        {% for section in pod_category_menu %}
+          {% for sub in section.children %}
+            <option value="{{ sub.slug }}" {% if selected_category == sub.slug %}selected{% endif %}>{{ sub.name }}</option>
+          {% endfor %}
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 p-4">
+      <p class="mb-3 text-sm font-bold uppercase tracking-wide text-slate-800">Price (USD)</p>
+      <div class="grid grid-cols-2 gap-3">
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          name="min_price"
+          value="{{ selected_min_price|default_if_none:'' }}"
+          placeholder="Min"
+          class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+        />
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          name="max_price"
+          value="{{ selected_max_price|default_if_none:'' }}"
+          placeholder="Max"
+          class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+        />
+      </div>
+      {% if available_min_price or available_max_price %}
+        <p class="mt-2 text-xs text-slate-500">
+          Range hiện có: {{ available_min_price|usd }} - {{ available_max_price|usd }}
+        </p>
+      {% endif %}
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 p-4">
+      <p class="mb-3 text-sm font-bold uppercase tracking-wide text-slate-800">Color</p>
+      <div class="space-y-2">
+        {% for option in color_options %}
+          <label class="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-sm hover:border-brand-300">
+            <span class="flex items-center gap-2">
+              <input type="checkbox" name="colors" value="{{ option.slug }}" {% if option.selected %}checked{% endif %} class="rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+              <span>{{ option.name }}</span>
+            </span>
+            <span class="h-5 w-5 rounded-full border border-slate-300" style="background: {{ option.hex }}"></span>
+          </label>
+        {% empty %}
+          <p class="text-sm text-slate-400">Không có tùy chọn màu.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="flex gap-2">
+      <button type="submit" class="flex-1 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600">Áp dụng</button>
+      <a href="{% url 'products:catalog' %}" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:border-brand-400 hover:text-brand-700">Reset</a>
+    </div>
+  </aside>
+
+  <section class="min-w-0">
+    {% include "products/partials/catalog_sections.html" %}
+  </section>
+</form>
+{% endblock %}

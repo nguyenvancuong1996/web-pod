@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}Xác thực OTP{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-soft">
+  <h1 class="font-display text-3xl font-bold text-slate-900">Xác thực email</h1>
+  <p class="mt-1 text-sm text-slate-600">Nhập mã OTP 6 số đã gửi qua email.</p>
+
+  <form method="post" action="{% url 'customer_auth:verify-otp-submit' %}" class="mt-4 space-y-3">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{{ form.non_field_errors }}</div>
+    {% endif %}
+    <div>
+      <label class="mb-1 block text-sm font-medium text-slate-700">Mã OTP</label>
+      <input type="text" name="code" minlength="6" maxlength="6" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 tracking-[0.35em]" value="{{ form.code.value|default:'' }}" />
+      {% if form.code.errors %}<p class="mt-1 text-xs text-red-600">{{ form.code.errors.0 }}</p>{% endif %}
+    </div>
+    <button type="submit" class="w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-600">Xác thực OTP</button>
+  </form>
+
+  <form method="post" action="{% url 'customer_auth:resend-otp' %}" class="mt-3">
+    {% csrf_token %}
+    <button type="submit" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:border-brand-500 hover:text-brand-700">Gửi lại OTP</button>
+  </form>
+</div>
+{% endblock %}

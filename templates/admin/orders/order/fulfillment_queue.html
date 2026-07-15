@@ -1,0 +1,229 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <style>
+    .fulfillment-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #fff7ed;
+      color: #9a3412;
+      border: 1px solid #fed7aa;
+    }
+    .queue-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #ea580c, #f97316);
+      color: #fff;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 0 8px 14px -10px rgba(234, 88, 12, 0.9);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+    .queue-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 18px -12px rgba(234, 88, 12, 0.9);
+      opacity: 0.95;
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+    <div>
+      <h1 style="margin:0;">Fulfillment Queue</h1>
+      <p style="margin:6px 0 0 0;color:#6b7280;">
+        Paid orders waiting to be sent to production.
+      </p>
+      <p style="margin:6px 0 0 0;color:#6b7280;font-size:13px;">
+        Action: chọn đơn và bấm <strong>Queue Selected Orders</strong> hoặc bấm <strong>Queue Now</strong> để mở màn hình Flashship format rồi gửi xưởng.
+      </p>
+      {% if active_setting %}
+        <p style="margin:6px 0 0 0;color:#1f2937;">
+          Active setting: <strong>{{ active_setting.provider|title }}</strong>
+          {% if not active_setting.auto_submit_on_paid %}
+            (auto submit: OFF)
+          {% endif %}
+        </p>
+      {% endif %}
+    </div>
+    <div style="display:flex;gap:8px;">
+      <a class="button" href="{% url 'admin:orders_order_fulfillment_history' %}">Fulfillment History</a>
+      <a class="button" href="{% url 'admin:orders_order_changelist' %}">Back to Orders</a>
+    </div>
+  </div>
+
+  <form method="get" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+    <input
+      type="text"
+      name="q"
+      value="{{ query }}"
+      placeholder="Search order/email/recipient/SKU"
+      style="min-width:280px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;"
+    />
+    <select
+      name="provider"
+      style="min-width:180px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;"
+    >
+      <option value="">Provider: active setting</option>
+      {% for value, label in provider_choices %}
+        <option value="{{ value }}" {% if selected_provider == value %}selected{% endif %}>
+          {{ label }}
+        </option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="button">Filter</button>
+  </form>
+
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="redirect_query" value="{{ query_string }}" />
+
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+      <select
+        name="provider"
+        style="min-width:220px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;"
+      >
+        <option value="">Send with active setting provider</option>
+        {% for value, label in provider_choices %}
+          <option value="{{ value }}" {% if selected_provider == value %}selected{% endif %}>
+            Force {{ label }}
+          </option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="button default">Queue Selected Orders</button>
+      <span id="selected-count" style="color:#374151;font-size:13px;">Selected: 0</span>
+      <span style="color:#6b7280;font-size:13px;">Total paid waiting: {{ total_paid_count }}</span>
+    </div>
+
+    <div class="results">
+      <table id="result_list">
+        <thead>
+          <tr>
+            <th scope="col"><input type="checkbox" id="select-all-orders" /></th>
+            <th scope="col">Order</th>
+            <th scope="col">Customer</th>
+            <th scope="col">Items</th>
+            <th scope="col">Shipping</th>
+            <th scope="col">Amount</th>
+            <th scope="col">Created</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in page_obj.object_list %}
+            <tr>
+              <td><input type="checkbox" name="order_ids" value="{{ order.id }}" /></td>
+              <td>
+                <strong>{{ order.order_number }}</strong><br />
+                  <span style="color:#6b7280;">{{ order.get_status_display }}</span>
+                  <div style="margin-top:4px;">
+                    <span class="fulfillment-badge">READY TO SEND</span>
+                  </div>
+              </td>
+              <td>
+                {{ order.email }}<br />
+                {% if order.shipping_address %}
+                  <span style="color:#6b7280;">{{ order.shipping_address.full_name }}</span>
+                {% endif %}
+              </td>
+              <td>
+                {% for item in order.items.all %}
+                  <div style="margin-bottom:3px;">
+                    {{ item.sku }} × {{ item.quantity }}
+                    {% if item.printful_variant_id or item.printify_variant_id %}
+                      <span style="color:#6b7280;">
+                        (PF: {{ item.printful_variant_id|default:"-" }}, PY: {{ item.printify_variant_id|default:"-" }})
+                      </span>
+                    {% endif %}
+                  </div>
+                {% empty %}
+                  <span style="color:#9ca3af;">No items</span>
+                {% endfor %}
+              </td>
+              <td>
+                {% if order.shipping_address %}
+                  {{ order.shipping_address.address_line1 }}<br />
+                  {% if order.shipping_address.address_line2 %}{{ order.shipping_address.address_line2 }}<br />{% endif %}
+                  {{ order.shipping_address.city }}, {{ order.shipping_address.state }} {{ order.shipping_address.postal_code }}<br />
+                  {{ order.shipping_address.country }}
+                {% else %}
+                  <span style="color:#9ca3af;">Missing shipping address</span>
+                {% endif %}
+              </td>
+              <td>
+                <strong>${{ order.total }}</strong><br />
+                <span style="color:#6b7280;">Ship: ${{ order.shipping_cost }}</span>
+              </td>
+              <td>{{ order.created_at|date:"Y-m-d H:i" }}</td>
+              <td>
+                <a class="queue-btn" href="{% url 'admin:orders_order_fulfillment_compose' order.id %}" title="Compose and queue order {{ order.order_number }} to Flashship">
+                  Queue Now
+                </a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="8" style="text-align:center;padding:16px;color:#6b7280;">
+                No paid orders waiting for fulfillment.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </form>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+    <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px;">
+      {% if page_obj.has_previous %}
+        <a class="button" href="?q={{ query|urlencode }}&provider={{ selected_provider|urlencode }}&page={{ page_obj.previous_page_number }}">Previous</a>
+      {% endif %}
+      <span style="color:#6b7280;font-size:13px;">
+        Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+      </span>
+      {% if page_obj.has_next %}
+        <a class="button" href="?q={{ query|urlencode }}&provider={{ selected_provider|urlencode }}&page={{ page_obj.next_page_number }}">Next</a>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <script>
+    (function () {
+      const selectAll = document.getElementById("select-all-orders");
+      const selectedCount = document.getElementById("selected-count");
+      const checkboxes = Array.from(document.querySelectorAll('input[name="order_ids"]'));
+      const refreshSelected = function () {
+        if (!selectedCount) return;
+        const count = checkboxes.filter((checkbox) => checkbox.checked).length;
+        selectedCount.textContent = "Selected: " + count;
+      };
+
+      checkboxes.forEach(function (checkbox) {
+        checkbox.addEventListener("change", refreshSelected);
+      });
+
+      if (!selectAll) return;
+      selectAll.addEventListener("change", function () {
+        checkboxes.forEach(function (checkbox) {
+          checkbox.checked = selectAll.checked;
+        });
+        refreshSelected();
+      });
+      refreshSelected();
+    })();
+  </script>
+{% endblock %}

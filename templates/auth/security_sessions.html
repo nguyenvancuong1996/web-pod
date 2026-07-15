@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Security sessions{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-4xl space-y-6">
+  <header class="rounded-3xl border border-slate-200 bg-white p-6 shadow-soft sm:p-8">
+    <p class="text-sm font-bold uppercase tracking-wider text-brand-600">Bảo mật</p>
+    <h1 class="mt-2 font-display text-3xl font-bold text-slate-900">Security sessions</h1>
+    <p class="mt-2 text-sm text-slate-600">Xem các phiên đăng nhập đang hoạt động và thu hồi phiên không mong muốn.</p>
+  </header>
+
+  <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-soft sm:p-8">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-lg font-bold text-slate-900">Phiên đang hoạt động ({{ sessions|length }})</h2>
+      <form method="post" action="{% url 'customer_auth:revoke-other-sessions' %}">
+        {% csrf_token %}
+        <button type="submit" class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100">Đăng xuất thiết bị khác</button>
+      </form>
+    </div>
+
+    <div class="space-y-3">
+      {% for item in sessions %}
+        <article class="rounded-2xl border border-slate-200 p-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-slate-900">
+                {% if item.session_key == current_session_key %}Phiên hiện tại{% else %}Thiết bị đã đăng nhập{% endif %}
+              </p>
+              <p class="mt-1 text-xs text-slate-600">IP: {{ item.ip_address|default:'Unknown' }}</p>
+              <p class="mt-1 break-all text-xs text-slate-600">Session: {{ item.session_key }}</p>
+              <p class="mt-1 text-xs text-slate-500">Lần cuối hoạt động: {{ item.last_seen_at|date:"d/m/Y H:i:s" }}</p>
+              <p class="mt-1 text-xs text-slate-500">User-Agent: {{ item.user_agent|default:'N/A' }}</p>
+            </div>
+            <div>
+              <form method="post" action="{% url 'customer_auth:revoke-session' item.session_key %}">
+                {% csrf_token %}
+                <button type="submit" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-red-300 hover:text-red-700">Thu hồi phiên</button>
+              </form>
+            </div>
+          </div>
+        </article>
+      {% empty %}
+        <div class="rounded-xl border border-dashed border-slate-300 p-6 text-sm text-slate-500">Chưa có dữ liệu session.</div>
+      {% endfor %}
+    </div>
+  </section>
+</section>
+{% endblock %}

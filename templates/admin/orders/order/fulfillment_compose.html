@@ -1,0 +1,233 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <style>
+    .compose-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .compose-card {
+      border: 1px solid #d1d5db;
+      border-radius: 14px;
+      background: #f8fafc;
+      padding: 14px;
+    }
+    .compose-main-card {
+      border: 1px solid #d1d5db;
+      border-radius: 14px;
+      background: #fff;
+      padding: 14px;
+    }
+    .compose-label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #111827;
+    }
+    .compose-required::after {
+      content: " *";
+      color: #ef4444;
+    }
+    .compose-input, .compose-select, .compose-textarea {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 14px;
+      background: #fff;
+      box-sizing: border-box;
+    }
+    .compose-textarea {
+      min-height: 82px;
+      resize: vertical;
+    }
+    .asset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .asset-box {
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 12px;
+      background: #f8fafc;
+      min-height: 150px;
+    }
+    .asset-title {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    .asset-hint {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #64748b;
+    }
+    .section-title {
+      margin: 0 0 12px 0;
+      font-size: 28px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .order-meta {
+      margin: 0 0 12px 0;
+      color: #475569;
+      font-size: 13px;
+    }
+    .submit-wrap {
+      margin-top: 14px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      align-items: center;
+    }
+    .primary-queue-btn {
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
+      color: #fff;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .plain-btn {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #fff;
+      color: #0f172a;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    @media (max-width: 1080px) {
+      .compose-grid {
+        grid-template-columns: 1fr;
+      }
+      .asset-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <h1 class="section-title">Flashship Fulfillment Composer</h1>
+  <p class="order-meta">
+    Order: <strong>{{ order.order_number }}</strong> |
+    Customer: {{ order.email }} |
+    Total: ${{ order.total }}
+  </p>
+  <p class="order-meta">
+    Queue Now sẽ lưu payload đúng format Flashship-like rồi enqueue task gửi xưởng.
+  </p>
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    {% for line in line_configs %}
+      {% with item=line.item %}
+        <div class="compose-grid" style="margin-bottom:16px;">
+          <aside class="compose-card">
+            <label class="compose-label compose-required">Product type</label>
+            <select class="compose-select" name="item_{{ item.id }}_product_type" required>
+              <option value="">Select type</option>
+              {% for value, label in product_type_choices %}
+                <option value="{{ value }}" {% if value == line.initial_product_type %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+
+            <div style="margin-top:12px;">
+              <label class="compose-label compose-required">Product</label>
+              <input class="compose-input" name="item_{{ item.id }}_product_name" value="{{ line.initial_product_name }}" required />
+            </div>
+
+            <div style="margin-top:12px;">
+              <label class="compose-label compose-required">Color</label>
+              <input class="compose-input" name="item_{{ item.id }}_color" value="{{ line.initial_color }}" placeholder="Select color" required />
+            </div>
+
+            <div style="margin-top:12px;">
+              <label class="compose-label compose-required">Size</label>
+              <input class="compose-input" name="item_{{ item.id }}_size" value="{{ line.initial_size }}" placeholder="Select size" required />
+            </div>
+
+            <div style="margin-top:12px;">
+              <label class="compose-label compose-required">Variant ID</label>
+              <input class="compose-input" name="item_{{ item.id }}_variant_id" value="{{ line.initial_variant_id }}" required />
+            </div>
+
+            <div style="margin-top:12px;">
+              <label class="compose-label compose-required">Quantity</label>
+              <input class="compose-input" type="number" min="1" name="item_{{ item.id }}_quantity" value="{{ line.initial_quantity }}" required />
+            </div>
+
+            <div style="margin-top:12px;">
+              <label class="compose-label">Product note</label>
+              <textarea class="compose-textarea" name="item_{{ item.id }}_note" placeholder="Enter note"></textarea>
+            </div>
+
+            <div style="margin-top:10px;">
+              <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:#111827;">
+                <input type="checkbox" name="item_{{ item.id }}_special_print_area" />
+                Special print area (Additional fees)
+              </label>
+            </div>
+          </aside>
+
+          <section class="compose-main-card">
+            <h2 style="margin:0 0 12px 0;font-size:18px;font-weight:800;">Design</h2>
+            <div class="asset-grid">
+              <div class="asset-box">
+                <p class="asset-title">FRONT</p>
+                <label class="compose-label compose-required">From file</label>
+                <input type="file" name="item_{{ item.id }}_design_front_file" accept=".png,.jpg,.jpeg" />
+                <label class="compose-label" style="margin-top:10px;">Or from URL</label>
+                <input class="compose-input" name="item_{{ item.id }}_design_front_url" placeholder="https://..." />
+                <p class="asset-hint">Required: design front (file or URL)</p>
+              </div>
+              <div class="asset-box">
+                <p class="asset-title">BACK</p>
+                <label class="compose-label">From file</label>
+                <input type="file" name="item_{{ item.id }}_design_back_file" accept=".png,.jpg,.jpeg" />
+                <label class="compose-label" style="margin-top:10px;">Or from URL</label>
+                <input class="compose-input" name="item_{{ item.id }}_design_back_url" placeholder="https://..." />
+              </div>
+            </div>
+
+            <h2 style="margin:14px 0 12px 0;font-size:18px;font-weight:800;">Mockup</h2>
+            <div class="asset-grid">
+              <div class="asset-box">
+                <p class="asset-title">FRONT</p>
+                <label class="compose-label compose-required">From file</label>
+                <input type="file" name="item_{{ item.id }}_mockup_front_file" accept=".png,.jpg,.jpeg" />
+                <label class="compose-label" style="margin-top:10px;">Or from URL</label>
+                <input class="compose-input" name="item_{{ item.id }}_mockup_front_url" placeholder="https://..." />
+                <p class="asset-hint">Required: mockup front (file or URL)</p>
+              </div>
+              <div class="asset-box">
+                <p class="asset-title">BACK</p>
+                <label class="compose-label">From file</label>
+                <input type="file" name="item_{{ item.id }}_mockup_back_file" accept=".png,.jpg,.jpeg" />
+                <label class="compose-label" style="margin-top:10px;">Or from URL</label>
+                <input class="compose-input" name="item_{{ item.id }}_mockup_back_url" placeholder="https://..." />
+              </div>
+            </div>
+          </section>
+        </div>
+      {% endwith %}
+    {% endfor %}
+
+    <div class="submit-wrap">
+      <a class="plain-btn" href="{% url 'admin:orders_order_fulfillment_queue' %}">Cancel</a>
+      <button type="submit" class="primary-queue-btn">Queue Now</button>
+    </div>
+  </form>
+{% endblock %}

@@ -1,0 +1,158 @@
+version: "3.9"
+
+# ============================================================
+# Named Volumes — Persist data between container restarts
+# ============================================================
+volumes:
+  postgres_data:
+  redis_data:
+  redisinsight_data:
+  static_files:
+  media_files:
+
+# ============================================================
+# Shared environment reference — DRY config for Django services
+# ============================================================
+x-django-env: &django-env
+  env_file:
+    - .env
+  environment:
+    DJANGO_SETTINGS_MODULE: core.settings
+    # Container-to-container addresses (override local .env host values)
+    DATABASE_URL: postgres://${DB_USER:-pod_user}:${DB_PASSWORD:-pod_password}@db:5432/${DB_NAME:-pod_db}
+    REDIS_URL: redis://redis:6379/0
+
+# ============================================================
+# Services
+# ============================================================
+services:
+
+  # ----------------------------------------------------------
+  # Database — PostgreSQL 15
+  # ----------------------------------------------------------
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${DB_NAME:-pod_db}
+      POSTGRES_USER: ${DB_USER:-pod_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-pod_password}
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-pod_user} -d ${DB_NAME:-pod_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ----------------------------------------------------------
+  # Cache & Message Broker — Redis 7
+  # ----------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ----------------------------------------------------------
+  # Redis UI — RedisInsight
+  # ----------------------------------------------------------
+  redisinsight:
+    image: redis/redisinsight:latest
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - redisinsight_data:/data
+    ports:
+      - "5540:5540"
+
+  # ----------------------------------------------------------
+  # Web Application — Django + Gunicorn
+  # ----------------------------------------------------------
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    restart: unless-stopped
+    <<: *django-env
+    volumes:
+      - .:/app                        # Hot-reload in development
+      - static_files:/app/staticfiles
+      - media_files:/app/media
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             gunicorn core.wsgi:application
+               --bind 0.0.0.0:8000
+               --workers 4
+               --worker-class gthread
+               --threads 2
+               --timeout 120
+               --reload"
+
+  # ----------------------------------------------------------
+  # Background Task Worker — Celery
+  # ----------------------------------------------------------
+  celery_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    restart: unless-stopped
+    <<: *django-env
+    volumes:
+      - .:/app
+      - media_files:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      celery -A core worker
+        --loglevel=info
+        --concurrency=4
+        --queues=default,fulfillment
+        --hostname=worker@%h
+
+  # ----------------------------------------------------------
+  # Task Scheduler — Celery Beat (optional, for periodic tasks)
+  # ----------------------------------------------------------
+  celery_beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    restart: unless-stopped
+    <<: *django-env
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      celery -A core beat
+        --loglevel=info
+        --scheduler django_celery_beat.schedulers:DatabaseScheduler

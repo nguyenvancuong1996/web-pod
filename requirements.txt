@@ -1,0 +1,64 @@
+# ============================================================
+# Core Framework
+# ============================================================
+Django==5.1.4
+django-environ==0.11.2           # .env parsing via environ.Env
+
+# ============================================================
+# Database
+# ============================================================
+psycopg2-binary==2.9.10          # PostgreSQL adapter (binary = no build deps)
+
+# ============================================================
+# Application Server
+# ============================================================
+gunicorn==23.0.0                 # WSGI server for production
+uvicorn[standard]==0.32.1        # ASGI server (for WebSocket support if needed)
+
+# ============================================================
+# Authentication — Google OAuth2
+# ============================================================
+django-allauth==65.3.0           # Supports Google, GitHub, etc.
+PyJWT==2.10.1                    # Required by django-allauth Google provider
+cryptography==45.0.3             # JWT/JWK verification backend for Google OAuth
+
+# ============================================================
+# Payments
+# ============================================================
+stripe==11.3.0                   # Stripe SDK (PaymentIntent, Webhook, ApplePay)
+
+# ============================================================
+# HTMX Integration
+# ============================================================
+django-htmx==1.21.0              # HtmxMiddleware + HtmxRequest helper
+
+# ============================================================
+# Async Task Queue
+# ============================================================
+celery==5.4.0                    # Distributed task queue
+redis==5.2.1                     # Redis client (Celery broker + Django cache)
+django-celery-beat==2.7.0        # Periodic task scheduling via DB
+django-celery-results==2.5.1     # Store Celery results in Django DB
+
+# ============================================================
+# Admin UI
+# ============================================================
+django-unfold==0.42.0            # Beautiful, modern Django admin theme
+django-import-export==4.3.3      # Import/export data in admin
+openpyxl==3.1.5                  # Excel export support
+
+# ============================================================
+# Storage & Media
+# ============================================================
+Pillow==11.1.0                   # Image processing for product images
+django-storages==1.14.4          # S3/GCS media storage for production
+boto3==1.35.93                   # AWS SDK (for S3 uploads)
+
+# ============================================================
+# Utilities
+# ============================================================
+django-extensions==3.2.3         # Shell Plus, RunScript, etc.
+django-cors-headers==4.6.0       # CORS headers for API endpoints
+whitenoise==6.8.2                # Serve static files efficiently
+python-slugify==8.0.4            # URL-friendly slugs for products
+requests==2.32.3                 # HTTP client for Printful/Printify API

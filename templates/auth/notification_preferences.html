@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}Notification preferences{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-2xl space-y-6">
+  <header class="rounded-3xl border border-slate-200 bg-white p-6 shadow-soft sm:p-8">
+    <p class="text-sm font-bold uppercase tracking-wider text-brand-600">Thông báo</p>
+    <h1 class="mt-2 font-display text-3xl font-bold text-slate-900">Notification preferences</h1>
+    <p class="mt-2 text-sm text-slate-600">Bật/tắt loại email bạn muốn nhận từ hệ thống.</p>
+  </header>
+
+  <form method="post" class="rounded-3xl border border-slate-200 bg-white p-6 shadow-soft sm:p-8 space-y-5">
+    {% csrf_token %}
+
+    <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-4">
+      <input type="checkbox" name="email_order_updates" class="mt-1 h-4 w-4" {% if form.email_order_updates.value %}checked{% endif %} />
+      <span>
+        <span class="block font-semibold text-slate-900">Cập nhật đơn hàng</span>
+        <span class="block text-sm text-slate-600">Email khi thanh toán thành công, thay đổi trạng thái giao hàng.</span>
+      </span>
+    </label>
+
+    <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-4">
+      <input type="checkbox" name="email_security_alerts" class="mt-1 h-4 w-4" {% if form.email_security_alerts.value %}checked{% endif %} />
+      <span>
+        <span class="block font-semibold text-slate-900">Cảnh báo bảo mật</span>
+        <span class="block text-sm text-slate-600">Email cảnh báo khi có hoạt động đăng nhập bất thường.</span>
+      </span>
+    </label>
+
+    <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-4">
+      <input type="checkbox" name="email_marketing_updates" class="mt-1 h-4 w-4" {% if form.email_marketing_updates.value %}checked{% endif %} />
+      <span>
+        <span class="block font-semibold text-slate-900">Khuyến mãi/Marketing</span>
+        <span class="block text-sm text-slate-600">Email về sản phẩm mới, mã giảm giá và chiến dịch ưu đãi.</span>
+      </span>
+    </label>
+
+    <div class="flex gap-3">
+      <button type="submit" class="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-600">Lưu tuỳ chọn</button>
+      <a href="{% url 'customer_auth:profile' %}" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:border-brand-500 hover:text-brand-700">Về profile</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

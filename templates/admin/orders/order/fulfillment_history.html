@@ -1,0 +1,178 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <style>
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+    }
+    .provider-pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #ecfeff;
+      color: #0e7490;
+      border: 1px solid #a5f3fc;
+      text-transform: uppercase;
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+    <div>
+      <h1 style="margin:0;">Fulfillment History</h1>
+      <p style="margin:6px 0 0 0;color:#6b7280;">
+        Orders already submitted to production and currently tracked.
+      </p>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <a class="button" href="{% url 'admin:orders_order_fulfillment_queue' %}">Go to Queue</a>
+      <a class="button" href="{% url 'admin:orders_order_changelist' %}">Back to Orders</a>
+    </div>
+  </div>
+
+  <form method="get" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+    <input
+      type="text"
+      name="q"
+      value="{{ query }}"
+      placeholder="Search order/email/recipient/SKU/provider order id"
+      style="min-width:320px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;"
+    />
+    <select
+      name="provider"
+      style="min-width:180px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;"
+    >
+      <option value="">All providers</option>
+      {% for value, label in provider_choices %}
+        <option value="{{ value }}" {% if selected_provider == value %}selected{% endif %}>
+          {{ label }}
+        </option>
+      {% endfor %}
+    </select>
+    <select
+      name="status"
+      style="min-width:180px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;"
+    >
+      <option value="">All statuses</option>
+      {% for value, label in status_choices %}
+        <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
+          {{ label }}
+        </option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="button">Filter</button>
+    <span style="color:#6b7280;font-size:13px;">Total: {{ total_count }}</span>
+  </form>
+
+  <div class="results">
+    <table id="result_list">
+      <thead>
+        <tr>
+          <th scope="col">Order</th>
+          <th scope="col">Customer</th>
+          <th scope="col">Provider</th>
+          <th scope="col">Provider Order ID</th>
+          <th scope="col">Status</th>
+          <th scope="col">Tracking</th>
+          <th scope="col">Last Update</th>
+          <th scope="col">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in page_obj.object_list %}
+          <tr>
+            <td>
+              <strong>{{ order.order_number }}</strong><br />
+              <span style="color:#6b7280;">Created: {{ order.created_at|date:"Y-m-d H:i" }}</span>
+            </td>
+            <td>
+              {{ order.email }}<br />
+              {% if order.shipping_address %}
+                <span style="color:#6b7280;">{{ order.shipping_address.full_name }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if order.fulfillment_provider %}
+                <span class="provider-pill">{{ order.fulfillment_provider }}</span>
+              {% else %}
+                <span style="color:#9ca3af;">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if order.printful_order_id %}
+                <div>PF: {{ order.printful_order_id }}</div>
+              {% endif %}
+              {% if order.printify_order_id %}
+                <div>PY: {{ order.printify_order_id }}</div>
+              {% endif %}
+              {% with latest_submission=order.fulfillment_submissions.first %}
+                {% if latest_submission %}
+                  <div>FS: {{ latest_submission.external_submission_id|default:latest_submission.id }}</div>
+                {% endif %}
+              {% endwith %}
+              {% if not order.printful_order_id and not order.printify_order_id and not order.fulfillment_submissions.first %}
+                <span style="color:#9ca3af;">—</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="status-pill">{{ order.get_status_display }}</span><br />
+              {% with latest_submission=order.fulfillment_submissions.first %}
+                {% if latest_submission %}
+                  <span style="font-size:12px;color:#334155;">Submission: {{ latest_submission.get_status_display }}</span>
+                {% endif %}
+              {% endwith %}
+            </td>
+            <td>
+              {% if order.tracking_number %}
+                <div>{{ order.tracking_number }}</div>
+                {% if order.tracking_url %}
+                  <a href="{{ order.tracking_url }}" target="_blank" rel="noopener">Tracking URL</a>
+                {% endif %}
+              {% else %}
+                <span style="color:#9ca3af;">Not shipped yet</span>
+              {% endif %}
+            </td>
+            <td>{{ order.updated_at|date:"Y-m-d H:i" }}</td>
+            <td>
+              <a class="button" href="{% url 'admin:orders_order_change' order.id %}">View Detail</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="8" style="text-align:center;padding:16px;color:#6b7280;">
+              No fulfillment history records found.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+    <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px;">
+      {% if page_obj.has_previous %}
+        <a class="button" href="?q={{ query|urlencode }}&provider={{ selected_provider|urlencode }}&status={{ selected_status|urlencode }}&page={{ page_obj.previous_page_number }}">Previous</a>
+      {% endif %}
+      <span style="color:#6b7280;font-size:13px;">
+        Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+      </span>
+      {% if page_obj.has_next %}
+        <a class="button" href="?q={{ query|urlencode }}&provider={{ selected_provider|urlencode }}&status={{ selected_status|urlencode }}&page={{ page_obj.next_page_number }}">Next</a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

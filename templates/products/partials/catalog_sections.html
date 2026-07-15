@@ -1,0 +1,92 @@
+{% load currency %}
+
+<div id="catalog-sections">
+  {% for section in catalog_sections %}
+    <section class="mb-10">
+      <div class="mb-4 flex items-end justify-between gap-3">
+        <div>
+          <h2 class="font-display text-2xl font-bold text-slate-900">{{ section.name }}</h2>
+          {% if section.description %}
+            <p class="text-sm text-slate-500">{{ section.description }}</p>
+          {% endif %}
+        </div>
+        <a href="{% url 'products:catalog' %}?group={{ section.slug }}" class="text-sm font-semibold text-brand-700 transition hover:text-brand-900">Xem toàn bộ</a>
+      </div>
+      <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        {% for item in section.items %}
+          <article class="group overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-soft transition hover:-translate-y-1 hover:shadow-xl">
+            <a href="{% url 'products:detail' item.product.slug %}" class="block">
+              <div class="relative">
+                {% if item.top_discount %}
+                  <span class="absolute left-4 top-4 z-10 rounded-full bg-brand-500 px-3 py-1 text-sm font-bold text-white">-{{ item.top_discount }}%</span>
+                {% endif %}
+                <div class="absolute right-4 top-4 z-10">
+                  {% if request.user.is_authenticated %}
+                    <form method="post" action="{% url 'products:toggle-wishlist' item.product.slug %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="{% url 'products:catalog' %}" />
+                      <button type="submit" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/90 text-sm font-bold text-slate-700 shadow-sm transition hover:text-brand-700">
+                        {% if item.is_wishlisted %}♥{% else %}♡{% endif %}
+                      </button>
+                    </form>
+                  {% else %}
+                    <a href="{% url 'customer_auth:login' %}" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/90 text-sm font-bold text-slate-700 shadow-sm transition hover:text-brand-700">♡</a>
+                  {% endif %}
+                </div>
+                {% if item.default_variant.variant_image %}
+                  <img src="{{ item.default_variant.variant_image.url }}" alt="{{ item.product.name }}" class="h-72 w-full bg-slate-100 object-cover transition duration-300 group-hover:scale-[1.03]" />
+                {% elif item.product.primary_image %}
+                  <img src="{{ item.product.primary_image.image.url }}" alt="{{ item.product.name }}" class="h-72 w-full bg-slate-100 object-cover transition duration-300 group-hover:scale-[1.03]" />
+                {% else %}
+                  <div class="flex h-72 items-center justify-center bg-slate-100 text-slate-400">No image</div>
+                {% endif %}
+              </div>
+            </a>
+
+            <div class="space-y-3 p-4">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex gap-1.5">
+                  {% for color in item.swatches %}
+                    <span class="h-6 w-6 rounded-full border-2 border-white shadow ring-1 ring-slate-300" style="background: {{ color }}"></span>
+                  {% empty %}
+                    <span class="text-xs text-slate-400">Không có màu</span>
+                  {% endfor %}
+                </div>
+                <span class="rounded-full bg-brand-50 px-2 py-1 text-xs font-semibold text-brand-700">{{ item.product.category.name }}</span>
+              </div>
+
+              <a href="{% url 'products:detail' item.product.slug %}" class="block min-h-[56px] text-lg font-bold leading-tight text-slate-900 group-hover:text-brand-700">
+                {{ item.product.name }}
+              </a>
+
+              <div class="rounded-xl bg-slate-50 p-3 text-sm">
+                <p class="font-semibold text-slate-800">Đã bán {{ item.sold_count }} sản phẩm</p>
+                <p class="mt-1 text-slate-600">
+                  {% if item.stock_total is None %}
+                    Kho: Không giới hạn
+                  {% else %}
+                    Kho còn: {{ item.stock_total }} sản phẩm
+                  {% endif %}
+                </p>
+              </div>
+
+              <div class="flex items-end justify-between">
+                <div>
+                  <p class="text-2xl font-extrabold text-brand-600">{{ item.min_price|usd }}</p>
+                  {% if item.max_price != item.min_price %}
+                    <p class="text-xs text-slate-500">{{ item.min_price|usd }} – {{ item.max_price|usd }}</p>
+                  {% endif %}
+                </div>
+                <a href="{% url 'products:detail' item.product.slug %}" class="inline-flex rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-600">Xem chi tiết</a>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% empty %}
+    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-slate-500">
+      Chưa có sản phẩm khả dụng theo bộ lọc này.
+    </div>
+  {% endfor %}
+</div>

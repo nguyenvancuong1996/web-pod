@@ -1,0 +1,40 @@
+{% load currency %}
+<div id="variant-panel">
+  {% if selected_variant %}
+    {% if request.htmx %}
+      <div id="product-image-panel" hx-swap-oob="true" class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        {% if selected_variant.variant_image %}
+          <img src="{{ selected_variant.variant_image.url }}" alt="{{ selected_variant.display_name }}" class="h-full min-h-[320px] w-full object-cover md:min-h-[620px]" />
+        {% elif product.primary_image %}
+          <img src="{{ product.primary_image.image.url }}" alt="{{ product.name }}" class="h-full min-h-[320px] w-full object-cover md:min-h-[620px]" />
+        {% else %}
+          <div class="flex min-h-[420px] items-center justify-center bg-slate-100 text-slate-500">No image</div>
+        {% endif %}
+      </div>
+    {% endif %}
+    <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+      <div class="flex flex-wrap items-end gap-3">
+        <p class="text-4xl font-extrabold tracking-tight text-brand-600">{{ selected_variant.price|usd }}</p>
+        {% if selected_variant.compare_price %}
+          <p class="pb-1 text-lg text-slate-500 line-through">{{ selected_variant.compare_price|usd }}</p>
+        {% endif %}
+        {% if selected_variant.discount_percentage %}
+          <span class="mb-1 rounded-full bg-brand-100 px-2.5 py-1 text-xs font-bold text-brand-700">-{{ selected_variant.discount_percentage }}%</span>
+        {% endif %}
+      </div>
+      <div class="mt-3 flex flex-wrap gap-2 text-sm">
+        <span class="rounded-full bg-white px-3 py-1 font-semibold text-slate-700">SKU: {{ selected_variant.sku }}</span>
+        <span class="rounded-full bg-white px-3 py-1 font-semibold {% if selected_variant.stock == 0 %}text-red-600{% else %}text-emerald-600{% endif %}">
+          {% if selected_variant.stock == -1 %}
+            Kho: Không giới hạn
+          {% else %}
+            Kho: {{ selected_variant.stock }} sản phẩm
+          {% endif %}
+        </span>
+      </div>
+    </div>
+    <input type="hidden" name="variant_id" value="{{ selected_variant.id }}" />
+  {% else %}
+    <div class="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">Không tìm thấy biến thể phù hợp với lựa chọn hiện tại.</div>
+  {% endif %}
+</div>

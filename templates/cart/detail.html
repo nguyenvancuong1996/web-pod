@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load currency %}
+
+{% block title %}Giỏ hàng{% endblock %}
+
+{% block content %}
+<section class="mb-6 flex items-center justify-between">
+  <div>
+    <h1 class="font-display text-3xl font-bold text-slate-900">Giỏ hàng của bạn</h1>
+    <p class="mt-1 text-sm text-slate-600">{{ item_count }} sản phẩm trong giỏ</p>
+  </div>
+  <a href="{% url 'products:catalog' %}" class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:border-brand-500 hover:text-brand-700">Tiếp tục mua sắm</a>
+</section>
+
+{% if cart_lines %}
+  <div class="grid gap-6 lg:grid-cols-[1fr_360px]">
+    <section class="space-y-3">
+      {% for line in cart_lines %}
+        <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div class="flex gap-4">
+            <a href="{{ line.variant.product.get_absolute_url }}" class="block h-24 w-24 overflow-hidden rounded-xl bg-slate-100">
+              {% if line.image_url %}
+                <img src="{{ line.image_url }}" alt="{{ line.variant.product.name }}" class="h-full w-full object-cover" />
+              {% elif line.variant.product.primary_image %}
+                <img src="{{ line.variant.product.primary_image.image.url }}" alt="{{ line.variant.product.name }}" class="h-full w-full object-cover" />
+              {% else %}
+                <div class="flex h-full items-center justify-center text-xs text-slate-400">No image</div>
+              {% endif %}
+            </a>
+            <div class="flex flex-1 flex-col justify-between gap-2">
+              <div>
+                <a href="{{ line.variant.product.get_absolute_url }}" class="text-lg font-bold text-slate-900 hover:text-brand-700">{{ line.variant.product.name }}</a>
+                <p class="mt-1 text-sm text-slate-600">{{ line.variant.display_name }}</p>
+                <p class="mt-1 text-xs uppercase tracking-wide text-slate-500">SKU: {{ line.variant.sku }}</p>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <form method="post" action="{% url 'cart:update-item' %}" class="inline-flex items-center gap-2">
+                  {% csrf_token %}
+                  <input type="hidden" name="variant_id" value="{{ line.variant.id }}" />
+                  <label class="text-sm text-slate-600">SL</label>
+                  <input type="number" name="quantity" min="1" value="{{ line.quantity }}" class="w-20 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
+                  <button type="submit" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:border-brand-500 hover:text-brand-700">Cập nhật</button>
+                </form>
+                <div class="text-right">
+                  <p class="text-sm text-slate-500">{{ line.unit_price|usd }} x {{ line.quantity }}</p>
+                  <p class="text-xl font-extrabold text-brand-600">{{ line.line_total|usd }}</p>
+                </div>
+              </div>
+            </div>
+            <form method="post" action="{% url 'cart:remove-item' %}">
+              {% csrf_token %}
+              <input type="hidden" name="variant_id" value="{{ line.variant.id }}" />
+              <button type="submit" class="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-600 hover:bg-red-50">Xóa</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+
+    <aside class="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft lg:sticky lg:top-24 lg:h-fit">
+      <h2 class="text-xl font-bold text-slate-900">Tóm tắt đơn hàng</h2>
+      <div class="mt-4 space-y-2 text-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-600">Tạm tính</span>
+          <span class="font-semibold text-slate-900">{{ subtotal|usd }}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-600">Phí vận chuyển ({{ shipping_zone_label }})</span>
+          <span class="font-semibold text-slate-900">{{ shipping_cost|usd }}</span>
+        </div>
+      </div>
+      <div class="mt-4 border-t border-slate-200 pt-4">
+        <div class="flex items-end justify-between">
+          <span class="text-base font-semibold text-slate-700">Tổng cộng</span>
+          <span class="text-3xl font-extrabold text-brand-600">{{ total|usd }}</span>
+        </div>
+      </div>
+      <a href="{% url 'cart:checkout' %}" class="mt-5 block rounded-2xl bg-slate-900 px-5 py-3 text-center text-base font-bold text-white transition hover:bg-brand-600">Tiến hành thanh toán</a>
+    </aside>
+  </div>
+{% else %}
+  <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+    <p class="text-lg font-semibold text-slate-700">Giỏ hàng hiện đang trống</p>
+    <a href="{% url 'products:catalog' %}" class="mt-4 inline-block rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">Xem sản phẩm</a>
+  </div>
+{% endif %}
+{% endblock %}

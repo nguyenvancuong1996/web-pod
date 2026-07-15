@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-3xl space-y-6">
+  <header class="rounded-3xl border border-slate-200 bg-white p-6 shadow-soft sm:p-8">
+    <p class="text-sm font-bold uppercase tracking-wider text-brand-600">Tài khoản</p>
+    <h1 class="mt-2 font-display text-3xl font-bold text-slate-900">Thông tin cá nhân</h1>
+    <p class="mt-2 text-sm text-slate-600">Cập nhật thông tin để checkout nhanh hơn và quản lý đơn hàng thuận tiện.</p>
+  </header>
+
+  <form method="post" class="rounded-3xl border border-slate-200 bg-white p-6 shadow-soft sm:p-8">
+    {% csrf_token %}
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">First name</label>
+        <input type="text" name="first_name" value="{{ form.first_name.value|default:'' }}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5" />
+        {% if form.first_name.errors %}<p class="mt-1 text-xs text-red-600">{{ form.first_name.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">Last name</label>
+        <input type="text" name="last_name" value="{{ form.last_name.value|default:'' }}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5" />
+        {% if form.last_name.errors %}<p class="mt-1 text-xs text-red-600">{{ form.last_name.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="sm:col-span-2">
+        <label class="mb-1 block text-sm font-medium text-slate-700">Email</label>
+        <input type="email" name="email" value="{{ form.email.value|default:'' }}" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5" />
+        {% if form.email.errors %}<p class="mt-1 text-xs text-red-600">{{ form.email.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">Số điện thoại</label>
+        <input type="text" name="phone" value="{{ form.phone.value|default:'' }}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5" />
+        {% if form.phone.errors %}<p class="mt-1 text-xs text-red-600">{{ form.phone.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">Quốc gia (ISO2)</label>
+        <input type="text" name="country" value="{{ form.country.value|default:'US' }}" maxlength="2" class="w-full rounded-xl border border-slate-300 px-3 py-2.5" />
+        {% if form.country.errors %}<p class="mt-1 text-xs text-red-600">{{ form.country.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="sm:col-span-2">
+        <label class="mb-1 block text-sm font-medium text-slate-700">Địa chỉ dòng 1</label>
+        <input type="text" name="address_line1" value="{{ form.address_line1.value|default:'' }}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5" />
+        {% if form.address_line1.errors %}<p class="mt-1 text-xs text-red-600">{{ form.address_line1.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="sm:col-span-2">
+        <label class="mb-1 block text-sm font-medium text-slate-700">Địa chỉ dòng 2</label>
+        <input type="text" name="address_line2" value="{{ form.address_line2.value|default:'' }}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5" />
+        {% if form.address_line2.errors %}<p class="mt-1 text-xs text-red-600">{{ form.address_line2.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">Thành phố</label>
+        <input type="text" name="city" value="{{ form.city.value|default:'' }}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5" />
+        {% if form.city.errors %}<p class="mt-1 text-xs text-red-600">{{ form.city.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">Bang/Tỉnh</label>
+        <input type="text" name="state" value="{{ form.state.value|default:'' }}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5" />
+        {% if form.state.errors %}<p class="mt-1 text-xs text-red-600">{{ form.state.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">Mã bưu chính</label>
+        <input type="text" name="postal_code" value="{{ form.postal_code.value|default:'' }}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5" />
+        {% if form.postal_code.errors %}<p class="mt-1 text-xs text-red-600">{{ form.postal_code.errors.0 }}</p>{% endif %}
+      </div>
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="mt-6 flex flex-wrap gap-3">
+      <button type="submit" class="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-600">Lưu thay đổi</button>
+      <a href="{% url 'orders:my_orders' %}" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:border-brand-500 hover:text-brand-700">Xem đơn hàng đã mua</a>
+      <a href="{% url 'customer_auth:notification-preferences' %}" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:border-brand-500 hover:text-brand-700">Notification preferences</a>
+      <a href="{% url 'customer_auth:security-sessions' %}" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:border-brand-500 hover:text-brand-700">Security sessions</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
